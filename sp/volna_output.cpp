@@ -165,7 +165,7 @@ void OutputSimulation(int writeOption, EventParams *event, TimerParams* timer, o
   }
   else if(writeOption > 0) {
     sprintf(substituteIndex, "%04d.vtk", timer->iter);
-    strcpy(pos, substituteIndex);
+    if (pos != NULL) strcpy(pos, substituteIndex);
     switch(writeOption) {
     // 1 - write to ASCII VTK file
     case 1:
