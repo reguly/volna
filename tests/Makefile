@@ -42,15 +42,15 @@ $(BUILD)/test_readOceanMesh: test_readOceanMesh.cpp $(ROOT)/volna_init/mesh.hpp 
 
 $(BUILD)/test_map_checks: test_map_checks.cpp $(ROOT)/sp/volna_util.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(VOLNA_INC) $(OP2_INC) $(HDF5_INC) \
-	  $< $(ROOT)/sp/volna_util.cpp $(OP2_LIB) $(HDF5_LIB) -lop2_seq -o $@
+	  $< $(ROOT)/sp/volna_util.cpp $(OP2_LIB) -lop2_seq $(HDF5_LIB) -o $@
 
 $(BUILD)/write_vtk_fixture: write_vtk_fixture.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(OP2_INC) $(HDF5_INC) \
-	  $< $(OP2_LIB) $(HDF5_LIB) -lop2_hdf5 -lop2_seq -o $@
+	  $< $(OP2_LIB) -lop2_hdf5 -lop2_seq $(HDF5_LIB) -o $@
 
 $(BUILD)/write_solver_fixture: write_solver_fixture.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(OP2_INC) $(HDF5_INC) \
-	  $< $(OP2_LIB) $(HDF5_LIB) -lop2_hdf5 -lop2_seq -o $@
+	  $< $(OP2_LIB) -lop2_hdf5 -lop2_seq $(HDF5_LIB) -o $@
 
 check: all
 	BUILD=$(BUILD) ./run_tests.sh
