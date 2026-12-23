@@ -24,7 +24,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ make libhdf5-dev zlib1g-dev python3 python3-h5py libopenmpi-dev libptscotch-dev
+          sudo apt-get install -y g++ make libhdf5-dev zlib1g-dev python3 python3-h5py libopenmpi-dev libscotch-dev libptscotch-dev
       - name: Locate HDF5
         run: |
           if [[ -f /usr/include/hdf5.h ]]; then
@@ -70,14 +70,29 @@ jobs:
             echo "mpic++ not found" >&2
             exit 1
           fi
-          if [[ -f /usr/include/scotch.h || -f /usr/include/ptscotch.h ]]; then
-            export PTSCOTCH_INSTALL_PATH=/usr
+          mkdir -p "$HOME/ptscotch/include" "$HOME/ptscotch/lib"
+          if [[ -f /usr/include/scotch.h ]]; then
+            ln -s /usr/include/scotch.h /usr/include/ptscotch.h "$HOME/ptscotch/include/" 2>/dev/null || true
+          elif [[ -f /usr/include/scotch/scotch.h ]]; then
+            ln -s /usr/include/scotch/* "$HOME/ptscotch/include/"
           else
             echo "PT-Scotch headers not found" >&2
             exit 1
           fi
+          for libdir in /usr/lib/x86_64-linux-gnu /usr/lib; do
+            for lib in libptscotch.so libptscotcherr.so libscotch.so libscotcherr.so; do
+              if [[ -e "$libdir/$lib" ]]; then
+                ln -sfn "$libdir/$lib" "$HOME/ptscotch/lib/$lib"
+              fi
+            done
+          done
+          if [[ ! -e "$HOME/ptscotch/lib/libptscotch.so" || ! -e "$HOME/ptscotch/lib/libscotch.so" ]]; then
+            echo "PT-Scotch libraries not found" >&2
+            exit 1
+          fi
+          export PTSCOTCH_INSTALL_PATH="$HOME/ptscotch"
           make -C sp/volna2hdf5 volna2hdf5
       - name: Build and run tests
         run: |
-          export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+          export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:/usr/lib/x86_64-linux-gnu/openmpi/lib:${LD_LIBRARY_PATH:-}"
           make -C tests check
