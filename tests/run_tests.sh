@@ -14,6 +14,7 @@ echo "== unit: readOceanMesh =="
 if [[ -x "$BUILD/test_map_checks" ]]; then
   echo "== op2: map checks =="
   "$BUILD/test_map_checks" valid
+  "$BUILD/test_map_checks" identity
 
   set +e
   oob_out=$("$BUILD/test_map_checks" print-oob 2>&1)
@@ -54,6 +55,11 @@ fi
 if [[ -x "$BUILD/write_solver_fixture" && -x "$ROOT/sp/volna_seq" ]]; then
   echo "== op2: solver VTK output =="
   BUILD="$BUILD" ./test_solver_output.sh
+fi
+
+if [[ -x "$ROOT/sp/volna2hdf5/volna2hdf5" ]]; then
+  echo "== op2: volna2hdf5 =="
+  ./test_volna2hdf5.sh
 fi
 
 echo "all requested tests passed"

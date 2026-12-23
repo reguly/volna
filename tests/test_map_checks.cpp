@@ -28,6 +28,22 @@ int main(int argc, char **argv) {
     return 0;
   }
 
+  if (std::strcmp(mode, "identity") == 0) {
+    // Boundary cellsToCells rows store the cell's own index, and cell 0 is a
+    // legitimate neighbour. Both used to be rejected as unset references.
+    op_set cells = op_decl_set(3, "cells");
+    int mapdata[9] = {
+      0, 1, 0,
+      0, 1, 1,
+      2, 2, 2
+    };
+    op_map cellsToCells = op_decl_map(cells, cells, 3, mapdata, "cellsToCells");
+    check_map(cellsToCells);
+    std::printf("test_map_checks identity: ok\n");
+    op_exit();
+    return 0;
+  }
+
   if (std::strcmp(mode, "print-oob") == 0) {
     op_set cells = op_decl_set(2, "cells");
     op_set edges = op_decl_set(4, "edges");

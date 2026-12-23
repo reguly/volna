@@ -46,7 +46,7 @@ void __check_hdf5_error(herr_t err, const char *file, const int line) {
   if (err < 0) {
     op_printf("%s(%i) : OP2_HDF5_error() Runtime API error %d.\n", file,
         line, (int) err);
-    exit(-1);
+    exit(1);
   }
 }
 
@@ -56,7 +56,7 @@ void read_event_data(const char *streamname, float* event_data, int ncell) {
   fp = fopen(streamname, "r");
   if(fp == NULL) {
     op_printf("can't open file %s. Check if the file exists.\n",streamname);
-    exit(-1);
+    exit(1);
   }
   float a;
   for(int i=0; i<ncell; i++) {
@@ -66,7 +66,7 @@ void read_event_data(const char *streamname, float* event_data, int ncell) {
   }
   if(fclose(fp) != 0) {
     op_printf("can't close file %s\n",streamname);
-    exit(-1);
+    exit(1);
   }
 }
 
@@ -75,7 +75,7 @@ void read_large_bathymetry_geom(const char *streamname, int *n_points, int *n_ce
   fp = fopen(streamname, "r");
   if(fp == NULL) {
     op_printf("can't open file %s. Check if the file exists.\n",streamname);
-    exit(-1);
+    exit(1);
   }
   fscanf(fp,"%d %d\n",n_cells, n_points);
   *c_p_map = (int *)malloc(*n_cells * 3 * sizeof(int));
@@ -92,7 +92,7 @@ void read_large_bathymetry_geom(const char *streamname, int *n_points, int *n_ce
   }
     if(fclose(fp) != 0) {
     op_printf("can't close file %s\n",streamname);
-    exit(-1);
+    exit(1);
   }
 }
 
@@ -112,7 +112,7 @@ void read_large_bathymetry_data(const char *streamname, float* event_data, int n
   fp = fopen(streamname, "r");
   if(fp == NULL) {
     op_printf("can't open file %s. Check if the file exists.\n",streamname);
-    exit(-1);
+    exit(1);
   }
   /*for (int i = 0; i < n_cells+1; i++) {
     fscanf(fp, "%*[^\n]\n", NULL);
@@ -123,7 +123,7 @@ void read_large_bathymetry_data(const char *streamname, float* event_data, int n
   }
   if(fclose(fp) != 0) {
     op_printf("can't close file %s\n",streamname);
-    exit(-1);
+    exit(1);
   }
 }
 
@@ -181,33 +181,27 @@ void print_info() {
 int main(int argc, char **argv) {
   bool reorder = true;
   bool new_format = true;
-  switch(argc) {
-  case 0:
-  case 1:
+  if (argc < 2) {
     print_info();
-    exit(-1);
-    break;
-  case 2:
-    op_printf("\nImporting Volna data to HDF5 file by reordering "
-        "the numbering of cells, edges and nodes... (default)\n");
-    break;
-  case 3:
-    op_printf("\nImporting Volna data to HDF5\n");
-    if(strcmp(argv[2], "no-reorder")==0) {
+    exit(1);
+  }
+
+  op_printf("\nImporting Volna data to HDF5\n");
+  for (int argi = 2; argi < argc; argi++) {
+    if (strcmp(argv[argi], "no-reorder") == 0) {
       op_printf("no-reorder set: No reordering will be done during data import. \n");
       reorder = false;
-    } else if(strcmp(argv[2], "old-format")==0) {
+    } else if (strcmp(argv[argi], "old-format") == 0) {
       op_printf("Old format bathymetry files\n");
       new_format = false;
-    } else{
-      op_printf("Unrecognized reordering option! Exiting.\n");
-      exit(-1);
+    } else {
+      op_printf("Unrecognized option '%s'! Exiting.\n", argv[argi]);
+      print_info();
+      exit(1);
     }
-    break;
-  default:
-    op_printf("Wrong parameters! \n");
-    print_info();
-    exit(-1);
+  }
+  if (reorder) {
+    op_printf("Reordering the numbering of cells, edges and nodes... (default)\n");
   }
 
   //
@@ -232,7 +226,11 @@ int main(int argc, char **argv) {
   std::cerr << "EPSILON value: " << EPS << " \n";
   std::cerr << "Parsing parameter file... ";
 
-  fileParser.parse(file_it, file_it.make_end(), sim);
+  if (!fileParser.parse(file_it, file_it.make_end(), sim)) {
+    std::cerr << "Failed to parse Volna configuration file '" << file
+              << "'.\n";
+    return 1;
+  }
   //sim.MeshFileName = "stlaurent_35k.msh";
 
   std::cerr << "Final time is : " << sim.FinalTime << std::endl;
@@ -282,7 +280,7 @@ int main(int argc, char **argv) {
   }
   if (bathyidx>=0 && bathyrelidx>=0 && bathyidx > bathyrelidx) {
     printf("Error, you must define InitBathymetry event before InitBathymetryRelative event\n");
-    exit(-1);
+    exit(1);
   }
 
   for (int i = 0; i < num_events; i++) {
@@ -341,7 +339,11 @@ int main(int argc, char **argv) {
         fp = fopen("../initEta_formula.h", "w");
       } else {
         printf("Error: Unrecognized Init event with a formula %s\n", e_p.className.c_str());
-        exit(-1);
+        exit(1);
+      }
+      if (fp == NULL) {
+        printf("can't open formula header for %s\n", e_p.className.c_str());
+        exit(1);
       }
       fprintf(fp, "inline void init");
       if (strcmp(e_p.className.c_str(), "InitBathymetry") == 0) {
@@ -373,7 +375,7 @@ int main(int argc, char **argv) {
       }
       if(fclose(fp)) {
         printf("can't close %s formula header file\n",e_p.className.c_str());
-        exit(-1);
+        exit(1);
       } else {
         printf("Written expression to formula file (%s): %s\n", e_p.className.c_str(), event_formula[i].c_str());
       }
@@ -787,7 +789,7 @@ int main(int argc, char **argv) {
     }
 #else
     op_printf("\nCan not use GPS reordering, because no PT-SCOTCH library was specified during build. Rebuild volna2hdf5 with PT-SCOTCH! Exiting... \n");
-    exit(-1);
+    exit(1);
 #endif
 
 
@@ -860,7 +862,7 @@ int main(int argc, char **argv) {
     for(int i = 0 ; i < n_b_nodes; i++) {
       if (touched[i]==0) {any=1; printf("Error at coarse bathymetry node number %d (%g %g)\n",i,b_points[2*i],b_points[2*i+1]);}
     }
-    if (any) {printf("Error: the coarse bathy nodes above are not part of any coarse cell that would contain any mesh cells. Please remove it.\n");exit(-1);}
+    if (any) {printf("Error: the coarse bathy nodes above are not part of any coarse cell that would contain any mesh cells. Please remove it.\n");exit(1);}
     free(touched);
 
     lifted_cells = op_decl_set(liftedCellCount,"liftedCells");
@@ -1078,10 +1080,7 @@ int main(int argc, char **argv) {
   check_hdf5_error(H5Fclose(h5file));
   op_printf("HDF5 file written and closed successfully.\n");
 
-  free(cellsToCells->map);
-  free(cellsToNodes->map);
-  free(cellsToEdges->map);
-  free(edgesToCells->map);
+  // OP2 copies each map and frees that copy in op_exit().
   free(ccent);
   free(carea);
   //free(enorm); // Don't free enorm, it result in run-time error. WHY?

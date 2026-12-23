@@ -24,7 +24,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ make libhdf5-dev zlib1g-dev python3
+          sudo apt-get install -y g++ make libhdf5-dev zlib1g-dev python3 python3-h5py libopenmpi-dev libptscotch-dev
       - name: Locate HDF5
         run: |
           if [[ -f /usr/include/hdf5.h ]]; then
@@ -59,6 +59,24 @@ jobs:
         run: |
           export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:${LD_LIBRARY_PATH:-}"
           make -C sp/hdf52vtk hdf52vtk
+      - name: Build volna2hdf5
+        run: |
+          export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+          if [[ -x /usr/bin/mpic++ ]]; then
+            export MPI_INSTALL_PATH=/usr
+          elif [[ -x /usr/lib/x86_64-linux-gnu/openmpi/bin/mpic++ ]]; then
+            export MPI_INSTALL_PATH=/usr/lib/x86_64-linux-gnu/openmpi
+          else
+            echo "mpic++ not found" >&2
+            exit 1
+          fi
+          if [[ -f /usr/include/scotch.h || -f /usr/include/ptscotch.h ]]; then
+            export PTSCOTCH_INSTALL_PATH=/usr
+          else
+            echo "PT-Scotch headers not found" >&2
+            exit 1
+          fi
+          make -C sp/volna2hdf5 volna2hdf5
       - name: Build and run tests
         run: |
           export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:${LD_LIBRARY_PATH:-}"

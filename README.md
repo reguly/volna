@@ -83,7 +83,7 @@ tests/build/test_getMaxSpeed
 tests/build/test_readOceanMesh
 ```
 
-With `OP2_INSTALL_PATH` and `HDF5_SEQ_INSTALL_PATH` set, `make -C tests check` also builds the OP2-backed tests, `hdf52vtk`, and a short sequential solver run on a generated two-cell mesh.
+With `OP2_INSTALL_PATH` and `HDF5_SEQ_INSTALL_PATH` set, `make -C tests check` also builds the OP2-backed tests, `hdf52vtk`, and a short sequential solver run on a generated two-cell mesh. If `sp/volna2hdf5/volna2hdf5` is built, the same command also converts OceanMesh, rectangle, and bathymetry configurations and checks invalid inputs.
 
 ## Recommendations, restrictions
 Some restriction, constantly updated as they are fixed:

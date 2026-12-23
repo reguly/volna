@@ -62,15 +62,17 @@ VOLNA_OBJECTS = $(VOLNA_SOURCES:.cpp=.o)
 
 all: clean volna2hdf5
 
-volna2hdf5: volna2hdf5.cpp ../volna_util.cpp $(VOLNA_OBJECTS) Makefile
+VOLNA_HEADERS = $(wildcard $(VOLNA_INSTALL_PATH)/*.hpp) $(wildcard $(VOLNA_INSTALL_PATH)/*.h)
+
+volna2hdf5: volna2hdf5.cpp ../volna_util.cpp $(VOLNA_OBJECTS) $(VOLNA_HEADERS) Makefile
 ifdef MPI_INSTALL_PATH
-	$(MPICPP) $(CPPFLAGS) volna2hdf5.cpp ../volna_util.cpp $(VOLNA_OBJECTS) $(PTSCOTCH_INC) $(PTSCOTCH_LIB) -lscotch -lscotcherr -I$(VOLNA_INSTALL_PATH) \
+	$(MPICPP) $(CPPFLAGS) volna2hdf5.cpp ../volna_util.cpp $(VOLNA_OBJECTS) $(PTSCOTCH_INC) -I$(VOLNA_INSTALL_PATH) \
             -I$(VOLNA_INSTALL_PATH)/external $(VOLNA_INC) $(HDF5_INC) $(OP2_INC) \
-            $(OP2_LIB) $(HDF5_LIB) -lop2_seq -lop2_hdf5 -o volna2hdf5
+            $(OP2_LIB) -lop2_seq -lop2_hdf5 $(HDF5_LIB) $(PTSCOTCH_LIB) -lscotch -lscotcherr -o volna2hdf5
 else
-	$(CPP) $(CPPFLAGS) volna2hdf5.cpp ../volna_util.cpp $(VOLNA_OBJECTS) $(PTSCOTCH_INC) $(PTSCOTCH_LIB) -lscotch -I$(VOLNA_INSTALL_PATH) \
+	$(CPP) $(CPPFLAGS) volna2hdf5.cpp ../volna_util.cpp $(VOLNA_OBJECTS) $(PTSCOTCH_INC) -I$(VOLNA_INSTALL_PATH) \
             -I$(VOLNA_INSTALL_PATH)/external $(VOLNA_INC) $(HDF5_INC) $(OP2_INC) \
-            $(OP2_LIB) $(HDF5_LIB) -lop2_seq -lop2_hdf5 -o volna2hdf5
+            $(OP2_LIB) -lop2_seq -lop2_hdf5 $(HDF5_LIB) -lscotch -o volna2hdf5
 endif
 
 #

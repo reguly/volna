@@ -441,7 +441,7 @@ void print_map_row(op_map map, int row) {
   if(row < 0 || row >= map->from->size) {
     op_printf("\nERROR: %d row number is not within the range 0...%d of "
         "map %s.\n", row, map->from->size - 1, map->name);
-    exit(-1);
+    exit(1);
   // If OK print the given row of the map
   } else {
     op_printf("\n%s maps row %d: ", map->name, row);
@@ -458,7 +458,7 @@ void print_map_row(op_map map, int row) {
 void check_map(op_map map) {
   if(map->from == NULL || map->to == NULL) {
     op_printf("\nERROR: map has NULL set on at least one side.\n");
-    exit(-1);
+    exit(1);
   }
   int n_error = 0;
   // If map is an identity map
@@ -467,9 +467,7 @@ void check_map(op_map map) {
     int map_dim = map->dim;
     int elem = 0;
     int *ref = (int*) calloc(set_size, sizeof(int));
-    int n_refed = 0; // Number of referenced elements (in one row of the map)
     for(int i=0; i < set_size; i++) {
-      n_refed = 0;
       for(int j=0; j < map_dim; j++) {
         elem = map->map[i*map_dim+j];
         // Check if element is in the sets range
@@ -482,20 +480,7 @@ void check_map(op_map map) {
         // If yes increase reference number
         } else {
           ref[ elem ] ++; // increase reference number
-          // if an element is not referencing other elements its value
-          // is most probably set to 0 or its own index. Only increase
-          // reference number if the references seem to be valid.
-          if((elem != i && elem != 0)) {
-            n_refed++;
-          }
         }
-      }
-      if(n_refed == 0) {
-        op_printf("\nERROR: element %d in the identity map"
-            " %s is either referencing itself or 0s. ",
-            i, map->name);
-        print_map_row(map, i);
-        n_error++;
       }
     }
     for(int i=0; i < set_size; i++) {
@@ -591,7 +576,7 @@ void check_map(op_map map) {
   if(n_error != 0) {
     op_printf("\n %d ERRORs occured during the check of map references."
         " Exiting... \n", n_error);
-    exit(-1);
+    exit(1);
   }
 }
 

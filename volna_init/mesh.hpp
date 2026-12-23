@@ -132,7 +132,7 @@ int Mesh::readGmsh( std::istream &is ) {
 
   if (!is) {
     std::cerr << "Error while reading mesh from stream. Aborting.\n";
-    std::abort();
+    exit(1);
   }
 
   std::string line = "";                // string holding the current line
@@ -262,7 +262,7 @@ int Mesh::readOceanMesh( std::istream &is ) {
 
   if (!is) {
     std::cerr << "Error while reading mesh from stream. Aborting.\n";
-    std::abort();
+    exit(1);
   }
 
   std::string line = "";                // string holding the current line
