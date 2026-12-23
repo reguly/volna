@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install unit-test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ make python3 python3-h5py python3-numpy
       - name: Build and run unit tests
         run: |
           make -C tests unit
