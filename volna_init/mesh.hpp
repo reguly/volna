@@ -391,7 +391,7 @@ void Mesh::RCMRenumbering() {
 
     std::queue<int> next;
     next.push( startCell );
-    parent[ startCell ] = startCell;
+    parent[ startCell ] = counter;
     counter += 1;
 
     while ( !next.empty() ) {
@@ -402,16 +402,6 @@ void Mesh::RCMRenumbering() {
 
       // loop through neighbours
       boost::array<int,3> neighbors = Cells.at(u).neighbors();
-
-      std::vector< Cell<3,2> > trueNeighbors;
-
-      for (  int j = 0; j < 3; ++j ) {
-
-	if ( neighbors.at(j) != -1 )
-	  trueNeighbors.push_back( Cells.at(j) );
-	
-      }
-   
 
       for ( int j = 0; j < 3; ++j ) {
 

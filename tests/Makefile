@@ -29,7 +29,7 @@ ifneq ($(OP2_INSTALL_PATH),)
 all: op2
 endif
 
-unit: $(BUILD)/test_getMaxSpeed $(BUILD)/test_readOceanMesh
+unit: $(BUILD)/test_getMaxSpeed $(BUILD)/test_readOceanMesh $(BUILD)/test_gatherLocations
 
 op2: $(BUILD)/test_map_checks $(BUILD)/write_vtk_fixture $(BUILD)/write_solver_fixture
 
@@ -37,6 +37,9 @@ $(BUILD):
 	mkdir -p $(BUILD)
 
 $(BUILD)/test_getMaxSpeed: test_getMaxSpeed.cpp $(ROOT)/sp/getMaxSpeed.h | $(BUILD)
+	$(CXX) $(CXXFLAGS) -I$(ROOT)/sp $< -o $@
+
+$(BUILD)/test_gatherLocations: test_gatherLocations.cpp $(ROOT)/sp/gatherLocations.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -I$(ROOT)/sp $< -o $@
 
 $(BUILD)/test_readOceanMesh: test_readOceanMesh.cpp $(ROOT)/volna_init/mesh.hpp | $(BUILD)

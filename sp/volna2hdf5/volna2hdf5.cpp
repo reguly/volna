@@ -946,14 +946,17 @@ int main(int argc, char **argv) {
   //
   // Define HDF5 filename
   //
-  char *filename_h5 = (char*)malloc(strlen(file)+1); // gaussian_landslide.vln -->  gaussian_landslide.h5
-  strcpy(filename_h5, file);
-  const char* substituteIndexPattern = ".vln";
-  char* pos;
-  pos = strstr(filename_h5, substituteIndexPattern);
-  char substituteIndex[255];
-  sprintf(substituteIndex, ".h5");
-  strcpy(pos, substituteIndex);
+  // gaussian_landslide.vln --> gaussian_landslide.h5. Replace only a trailing
+  // .vln suffix so a ".vln" directory name is left intact, and append .h5 when
+  // the configuration file uses another extension.
+  std::string filename_h5_str(file);
+  if (filename_h5_str.size() >= 4 &&
+      filename_h5_str.compare(filename_h5_str.size() - 4, 4, ".vln") == 0) {
+    filename_h5_str.replace(filename_h5_str.size() - 4, 4, ".h5");
+  } else {
+    filename_h5_str += ".h5";
+  }
+  const char *filename_h5 = filename_h5_str.c_str();
   op_printf("Writing data to HDF5 file: %s \n", filename_h5);
 
   //
@@ -977,7 +980,7 @@ int main(int argc, char **argv) {
   float dtmax = sim.Dtmax; // Maximum timestep
   op_write_const_hdf5("dtmax", 1, "float", (char *) &dtmax,
       filename_h5);
-  float g = 9.81; // Gravity constant
+  float g = sim.Params.g; // Gravity constant from PhysicalParams, default 9.81
   op_write_const_hdf5("g", 1, "float", (char *) &g, filename_h5);
 
   //WRITING VALUES MANUALLY

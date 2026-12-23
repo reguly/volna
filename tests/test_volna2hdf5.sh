@@ -90,7 +90,7 @@ EOF
 
 run_convert "$CASE" ocean.vln no-reorder > "$CASE/no-reorder.log" 2>&1 \
   || fail "OceanMesh conversion with no-reorder failed"
-python3 "$CHECK" "$CASE/ocean.h5" ncell=3 cfl=0.4 ftime=0.2 spherical=0 mn=0.01 \
+python3 "$CHECK" "$CASE/ocean.h5" ncell=3 cfl=0.4 ftime=0.2 spherical=0 mn=0.01 g=9.81 \
   events=InitBathymetry,InitEta,InitU,InitV,OutputTime,OutputSimulation,OutputLocation,OutputMaxElevation,OutputMaxSpeed
 
 run_convert "$CASE" ocean.vln > "$CASE/reorder.log" 2>&1 \
@@ -274,15 +274,16 @@ fi
 if [[ -x "$VOLNA" ]]; then
   CASE="$WORKDIR/solver"
   write_strip "$CASE"
-  printf -- '-1.0\n-1.1\n-1.2\n' > "$CASE/bathy.txt"
+  printf -- '-1.0\n-1.0\n-1.0\n' > "$CASE/bathy.txt"
+  printf -- '0.25\n0.25\n0.25\n' > "$CASE/eta.txt"
   cat > "$CASE/solver.vln" <<'EOF'
 Time { end = 0.1 dtmax = 0.05 }
 NumericalParams { cfl = 0.4 }
 Friction { Mn = 0.0 }
 Mesh "strip.txt"
 Init { istart = 0 } Bathymetry "bathy.txt"
-Init { } Eta { return 0.25; }
-OutputSimulation { istep = 1 } "sim.vtk"
+Init { } Eta "eta.txt"
+OutputSimulation { istep = 1 } "sim_%i.vtk"
 EOF
   run_convert "$CASE" solver.vln old-format no-reorder > "$CASE/convert.log" 2>&1 \
     || fail "solver input conversion failed"
@@ -290,8 +291,93 @@ EOF
     cd "$CASE"
     "$VOLNA" solver.h5 1 old-format > run.log 2>&1
   ) || fail "volna_seq failed on a file produced by volna2hdf5"
-  [[ -f "$CASE/sim.vtk" ]] || fail "solver did not write sim.vtk from the converted input"
+  python3 - "$CASE" <<'PY'
+import math
+import sys
+from pathlib import Path
+
+def fields(path):
+    values = []
+    take = False
+    for line in path.read_text().splitlines():
+        if line.startswith("SCALARS"):
+            take = True
+            continue
+        if line.startswith("LOOKUP_TABLE"):
+            continue
+        if take:
+            if not line.strip():
+                take = False
+                continue
+            values.append(float(line))
+    return values
+
+snapshots = sorted(Path(sys.argv[1]).glob("sim_*.vtk"))
+if len(snapshots) < 2:
+    raise SystemExit("solver wrote %d VTK snapshots" % len(snapshots))
+first = fields(snapshots[0])
+if len(first) < 15 or any(abs(v - 0.25) > 1e-4 for v in first[:3]):
+    raise SystemExit("first snapshot eta is %s, expected 0.25" % first[:3])
+for path in snapshots:
+    values = fields(path)
+    if len(values) < 15 or not all(math.isfinite(v) for v in values):
+        raise SystemExit("%s contains a non-finite field value" % path.name)
+    if any(abs(v) > 5.0 for v in values[:9]):
+        raise SystemExit("%s has an out-of-range eta or velocity: %s" % (path.name, values[:9]))
+print("converted solver output is finite and starts from the converted eta")
+PY
 fi
+
+# Custom gravity, relative mesh paths, and hyphenated output names.
+CASE="$WORKDIR/paths"
+write_strip "$CASE"
+mkdir -p "$CASE/meshes"
+cp "$CASE/strip.txt" "$CASE/meshes/strip.txt"
+cat > "$CASE/paths.vln" <<'EOF'
+Time { end = 0.1 }
+PhysicalParams { g = 1.0 }
+Mesh "./meshes/strip.txt"
+Init { } Bathymetry { return -1.0; }
+OutputSimulation { istep = 1 } "sim-out.vtk"
+EOF
+run_convert "$CASE" paths.vln no-reorder > "$CASE/paths.log" 2>&1 \
+  || fail "relative mesh path with a custom gravity value failed"
+python3 "$CHECK" "$CASE/paths.h5" ncell=3 g=1.0 events=InitBathymetry,OutputSimulation
+
+# A configuration file that does not end in .vln must still produce an HDF5 file.
+cp "$CASE/paths.vln" "$CASE/paths.cfg"
+run_convert "$CASE" paths.cfg no-reorder > "$CASE/cfg.log" 2>&1 \
+  || fail "configuration file without a .vln suffix crashed or failed"
+python3 "$CHECK" "$CASE/paths.cfg.h5" ncell=3 g=1.0
+
+# A formula init that follows a file init must not inherit the previous filename.
+CASE="$WORKDIR/init-reset"
+write_strip "$CASE"
+printf -- '-1.0\n-1.1\n-1.2\n' > "$CASE/bathy.txt"
+cat > "$CASE/init-reset.vln" <<'EOF'
+Time { end = 0.1 }
+Mesh "strip.txt"
+Init { istart = 0 } Bathymetry "bathy.txt"
+Init { } Eta { return 0.25; }
+EOF
+run_convert "$CASE" init-reset.vln old-format no-reorder > "$CASE/init-reset.log" 2>&1 \
+  || fail "formula init after a file bathymetry failed to convert"
+python3 - "$CASE/init-reset.h5" <<'PY'
+import sys
+import h5py
+with h5py.File(sys.argv[1], "r") as handle:
+    stream = handle["event_streamName1"][()]
+    if isinstance(stream, bytes):
+        stream = stream.decode()
+    if stream:
+        raise SystemExit("InitEta inherited stream name %r" % stream)
+    formula = handle["event_formula1"][()]
+    if isinstance(formula, bytes):
+        formula = formula.decode()
+    if "0.25" not in formula:
+        raise SystemExit("InitEta formula is %r, expected 0.25" % formula)
+print("init source reset: ok")
+PY
 
 # --- invalid configurations and error handling ----------------------------
 

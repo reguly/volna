@@ -11,10 +11,17 @@ echo "== unit: getMaxSpeed =="
 echo "== unit: readOceanMesh =="
 "$BUILD/test_readOceanMesh"
 
+echo "== unit: gatherLocations =="
+"$BUILD/test_gatherLocations"
+
+echo "== helper scripts =="
+./test_helpers.sh
+
 if [[ -x "$BUILD/test_map_checks" ]]; then
   echo "== op2: map checks =="
   "$BUILD/test_map_checks" valid
   "$BUILD/test_map_checks" identity
+  "$BUILD/test_map_checks" sort
 
   set +e
   oob_out=$("$BUILD/test_map_checks" print-oob 2>&1)

@@ -101,9 +101,9 @@ void sortDeg(int *Q, int *deg, int degree) {
   int tmp = 0;
   int tmp_ind = 0;
 
-  for(int k=0; k<degree; k++) {
-    for(int i=0; i<degree-k; i++) {
-      if(deg[i+1] > deg[i]) {
+  for(int k=0; k<degree-1; k++) {
+    for(int i=0; i<degree-1-k; i++) {
+      if(deg[i+1] < deg[i]) {
         tmp = deg[i];
         deg[i] = deg[i+1];
         deg[i+1] = tmp;

@@ -80,7 +80,7 @@ void OutputMaxSpeed(int writeOption, EventParams *event, TimerParams* timer, op_
 
   // first time the event is executed
   float *temp = NULL;
-  if (timer->iter == timer->istart) {
+  if (timer->iter == timer->istart || currentMaxSpeed == NULL) {
     currentMaxSpeed = op_decl_dat_temp(cells, 4, "float",
         temp,
         "maxSpeed");
@@ -146,8 +146,8 @@ void OutputSimulation(int writeOption, EventParams *event, TimerParams* timer, o
   char substituteIndex[255];
 
   float *temp = NULL;
-  if (timer->iter == timer->istart && physical_vars==NULL) {
-    physical_vars = op_decl_dat_temp(cells, 5, "float", temp,"physical_vars");
+  if (physical_vars == NULL) {
+    physical_vars = op_decl_dat_temp(cells, 5, "float", temp, "physical_vars");
   }
   
 

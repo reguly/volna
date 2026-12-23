@@ -6,6 +6,7 @@
 #include <cstring>
 
 void print_map_row(op_map map, int row);
+void sortDeg(int *Q, int *deg, int degree);
 
 static int fail(const char *msg) {
   std::fprintf(stderr, "FAIL %s\n", msg);
@@ -15,6 +16,20 @@ static int fail(const char *msg) {
 int main(int argc, char **argv) {
   op_init(argc, argv, 2);
   const char *mode = argc > 1 ? argv[1] : "valid";
+
+  if (std::strcmp(mode, "sort") == 0) {
+    int Q[3] = {10, 20, 30};
+    int deg[3] = {5, 1, 3};
+    sortDeg(Q, deg, 3);
+    if (deg[0] != 1 || deg[1] != 3 || deg[2] != 5 ||
+        Q[0] != 20 || Q[1] != 30 || Q[2] != 10) {
+      op_exit();
+      return fail("sortDeg did not sort degrees into increasing order");
+    }
+    std::printf("test_map_checks sort: ok\n");
+    op_exit();
+    return 0;
+  }
 
   if (std::strcmp(mode, "valid") == 0) {
     op_set nodes = op_decl_set(3, "nodes");

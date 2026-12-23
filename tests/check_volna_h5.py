@@ -44,6 +44,7 @@ def main():
             "CFL",
             "ftime",
             "dtmax",
+            "g",
             "numEvents",
         ):
             if key not in handle:
@@ -72,6 +73,12 @@ def main():
             want = float(expect["ftime"])
             if abs(got - want) > 1e-5:
                 fail("%s ftime is %s, expected %s" % (path, got, want))
+
+        if "g" in expect:
+            got = float(handle["g"][0])
+            want = float(expect["g"])
+            if abs(got - want) > 1e-5:
+                fail("%s g is %s, expected %s" % (path, got, want))
 
         if "spherical" in expect:
             got = int(handle["Spherical"][0])
