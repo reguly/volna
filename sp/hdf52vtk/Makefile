@@ -43,10 +43,10 @@ all: clean hdf52vtk
 
 hdf52vtk: hdf52vtk.cpp ../volna_writeVTK.cpp Makefile
 ifneq ($(wildcard $(MPI_INSTALL_PATH)/bin/mpic++),)
-	$(MPICPP) $(CPPFLAGS) $(HDF5_LIB) $(OP2_LIB) ../volna_writeVTK.cpp hdf52vtk.cpp -lop2_hdf5 -lop2_seq $(HDF5_INC) $(OP2_INC) \
+	$(MPICPP) $(CPPFLAGS) $(OP2_LIB) ../volna_writeVTK.cpp hdf52vtk.cpp -lop2_hdf5 -lop2_seq $(HDF5_LIB) $(HDF5_INC) $(OP2_INC) \
             -o hdf52vtk
 else
-	$(CPP) $(CPPFLAGS) $(HDF5_LIB) $(OP2_LIB) ../volna_writeVTK.cpp hdf52vtk.cpp -lop2_hdf5 -lop2_seq $(HDF5_INC) $(OP2_INC) \
+	$(CPP) $(CPPFLAGS) $(OP2_LIB) ../volna_writeVTK.cpp hdf52vtk.cpp -lop2_hdf5 -lop2_seq $(HDF5_LIB) $(HDF5_INC) $(OP2_INC) \
             -o hdf52vtk
 endif
 
