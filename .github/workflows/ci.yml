@@ -45,6 +45,7 @@ jobs:
           export OP2_COMPILER=gnu
           export HDF5_INSTALL_PATH="$HDF5_PREFIX"
           export HDF5_SEQ_INSTALL_PATH="$HDF5_PREFIX"
+          make -C "$HOME/OP2-Common/op2" config
           make -C "$HOME/OP2-Common/op2" seq hdf5
           echo "OP2_INSTALL_PATH=$HOME/OP2-Common/op2" >> "$GITHUB_ENV"
           echo "HDF5_INSTALL_PATH=$HDF5_PREFIX" >> "$GITHUB_ENV"
