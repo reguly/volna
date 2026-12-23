@@ -3,6 +3,8 @@
 #   make -C tests unit          # kernels and mesh reader, no OP2 required
 #   make -C tests               # unit tests plus OP2-backed tests when OP2 is available
 #   make -C tests check         # build and run
+#                                 CI runs the small volna2hdf5 cases.
+#                                 Large cases run when their inputs are present.
 
 ROOT := $(abspath ..)
 BUILD := $(abspath build)

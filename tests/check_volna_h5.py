@@ -90,10 +90,29 @@ def main():
             if events != want:
                 fail("%s events are %s, expected %s" % (path, events, want))
 
+        if "nevents" in expect and count != int(expect["nevents"]):
+            fail("%s has %d events, expected %s" % (path, count, expect["nevents"]))
+
         if "bathy" in expect:
             name = expect["bathy"]
             if name not in handle:
                 fail("%s is missing bathymetry dataset %s" % (path, name))
+
+        if "bathycount" in expect:
+            found = sum(1 for name in handle if name.startswith("initBathymetry"))
+            if found != int(expect["bathycount"]):
+                fail("%s has %d bathymetry datasets, expected %s" % (path, found, expect["bathycount"]))
+
+        for key, want in expect.items():
+            if not key.startswith("formula"):
+                continue
+            index = key[len("formula"):]
+            dataset = "event_formula%s" % index
+            if dataset not in handle:
+                fail("%s is missing %s" % (path, dataset))
+            got = text(handle[dataset])
+            if got != want:
+                fail("%s %s is %r, expected %r" % (path, dataset, got, want))
 
         if expect.get("lifted") == "1" and "liftedCells" not in handle:
             fail("%s is missing liftedCells" % path)

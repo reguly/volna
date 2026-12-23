@@ -60,6 +60,8 @@ fi
 if [[ -x "$ROOT/sp/volna2hdf5/volna2hdf5" ]]; then
   echo "== op2: volna2hdf5 =="
   ./test_volna2hdf5.sh
+  echo "== local: volna2hdf5 large cases =="
+  ./test_volna2hdf5_local.sh
 fi
 
 echo "all requested tests passed"
