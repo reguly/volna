@@ -438,9 +438,9 @@ void op_get_adjlist_direct(int **xadj, int **adjncy, int *n_xadj, int *n_adjncy,
 
 void print_map_row(op_map map, int row) {
   // Cehck if row is in the range of the map
-  if(row < 0 || row > map->from->size) {
+  if(row < 0 || row >= map->from->size) {
     op_printf("\nERROR: %d row number is not within the range 0...%d of "
-        "map %s.\n", row, map->from->size, map->name);
+        "map %s.\n", row, map->from->size - 1, map->name);
     exit(-1);
   // If OK print the given row of the map
   } else {
@@ -544,9 +544,8 @@ void check_map(op_map map) {
     for(int i=0; i < to_size; i++) {
       if(ref[i] == 0) {
         op_printf("\nERROR: element %d in the (non-identity) map"
-            " %s is not referenced by any other elements. ",
+            " %s is not referenced by any other elements.\n",
             i, map->name);
-        print_map_row(map, i);
         n_error++;
       }
     }

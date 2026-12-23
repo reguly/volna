@@ -82,7 +82,7 @@ int main(int argc, char **argv) {
 	  strcpy(pos, substituteIndex);
 	}
 	// Choose file type
-	if(argc == 4) {
+	if(argc >= 4) {
 	  switch( atoi(argv[3]) ) {
 	  case 0:
 	    WriteMeshToVTKAscii(filename, nodeCoords, nnode, cellsToNodes, ncell, physical_vars);

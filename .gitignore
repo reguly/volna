@@ -24,3 +24,5 @@
 *.vtk
 *.xcodeproj
 sp/generated/
+tests/build/
+sp/hdf52vtk/hdf52vtk

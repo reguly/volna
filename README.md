@@ -74,6 +74,17 @@ Afterwards, call volna-op2 with the above input file, e.g.:
 The files written by volna-OP2 may be different from the original VOLNA code, due to performance optimisations.
  * OutputLocation events are bundled together, if they all use the same timings, into a gauges.h5 file, which is compressed to save space. To read the file, you can use any hdf5 tool, there are two datasets written: /dims which has 2 integer fields, the first indicating the size in the contiguous direction (number of OutputLocation events + 1 for timestaps) and the second in the strided dimension (number of timestamps). Data is stored under /gauges, a 1D float array of size dims[0]*dims[1]. To get the timestamp at iteration T and the value for gauge N (indexed 1...dims[0]-1), access gauges[T*dims[0]] for the timestamp and gauges[T*dims[0]+N] - T has to be less than dims[1]. A python script is attached (read_gauges.py) that shows an example of this.
 
+## Tests
+Unit tests for the sequential kernels and mesh reader do not need OP2:
+
+```bash
+make -C tests unit
+tests/build/test_getMaxSpeed
+tests/build/test_readOceanMesh
+```
+
+With `OP2_INSTALL_PATH` and `HDF5_SEQ_INSTALL_PATH` set, `make -C tests check` also builds the OP2-backed tests, `hdf52vtk`, and a short sequential solver run on a generated two-cell mesh.
+
 ## Recommendations, restrictions
 Some restriction, constantly updated as they are fixed:
  * Refrain from using OutputSimulation too often because (compared to the actual simulation) it may take a lot of time.
