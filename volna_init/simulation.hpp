@@ -84,7 +84,14 @@ void Simulation::init() {
   std::ifstream ifs( MeshFileName.c_str() );
   // std::string mesh_str MeshFileName;
 
-  if (MeshFileName.find(".msh") != string::npos) {
+  // Match the filename suffix only. A parent directory such as "case.msh"
+  // must not make an OceanMesh2D .txt file look like a Gmsh mesh.
+  const bool gmshMesh = MeshFileName.size() >= 4 &&
+      MeshFileName.compare(MeshFileName.size() - 4, 4, ".msh") == 0;
+  const bool oceanMesh = MeshFileName.size() >= 4 &&
+      MeshFileName.compare(MeshFileName.size() - 4, 4, ".txt") == 0;
+
+  if (gmshMesh) {
     if (!ifs) {
       std::cerr << "Unable to open mesh file '" << MeshFileName << "'.\n";
       exit(1);
@@ -92,7 +99,7 @@ void Simulation::init() {
     mesh.readGmsh(ifs);
     std::cerr << "GMSH file \'" << MeshFileName << "\'" << std::endl;
 
-  } else if (MeshFileName.find(".txt") != string::npos) {
+  } else if (oceanMesh) {
     if (!ifs) {
       std::cerr << "Unable to open mesh file '" << MeshFileName << "'.\n";
       exit(1);

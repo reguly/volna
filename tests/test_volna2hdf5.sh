@@ -328,6 +328,23 @@ print("converted solver output is finite and starts from the converted eta")
 PY
 fi
 
+# A .txt mesh under a directory whose name contains ".msh" must still be read
+# as OceanMesh2D. Matching ".msh" anywhere in the path used to select Gmsh.
+CASE="$WORKDIR/suffix"
+write_strip "$CASE"
+mkdir -p "$CASE/case.msh"
+cp "$CASE/strip.txt" "$CASE/case.msh/strip.txt"
+cat > "$CASE/suffix.vln" <<'EOF'
+Time { end = 0.1 }
+Mesh "case.msh/strip.txt"
+Init { } Bathymetry { return -1.0; }
+EOF
+run_convert "$CASE" suffix.vln no-reorder > "$CASE/suffix.log" 2>&1 \
+  || fail "OceanMesh2D file under a .msh directory was not converted"
+grep -q "OceanMesh2D file" "$CASE/suffix.log" \
+  || fail "mesh under case.msh was not recognized as OceanMesh2D"
+python3 "$CHECK" "$CASE/suffix.h5" ncell=3
+
 # Custom gravity, relative mesh paths, and hyphenated output names.
 CASE="$WORKDIR/paths"
 write_strip "$CASE"

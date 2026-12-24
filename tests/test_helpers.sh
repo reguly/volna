@@ -13,13 +13,17 @@ fail() {
 # rename.sh must double zero-padded indices without octal errors or overwrites.
 CASE="$WORKDIR/rename"
 mkdir -p "$CASE"
+printf 'zero\n' > "$CASE/bathy0000.txt"
 printf 'one\n' > "$CASE/bathy0001.txt"
 printf 'eight\n' > "$CASE/bathy0008.txt"
 printf 'nine\n' > "$CASE/bathy0009.txt"
+printf 'init\n' > "$CASE/bathy_init.txt"
 (
   cd "$CASE"
   bash "$ROOT/sp/rename.sh" > rename.log
-)
+) || fail "rename.sh failed on zero-index or no-digit bathymetry names"
+[[ $(cat "$CASE/bathy0000.txt") == "zero" ]] || fail "bathy0000.txt was changed or overwritten"
+[[ $(cat "$CASE/bathy_init.txt") == "init" ]] || fail "bathy_init.txt was renamed"
 [[ $(cat "$CASE/bathy0002.txt") == "one" ]] || fail "bathy0001.txt was not renamed to bathy0002.txt"
 [[ $(cat "$CASE/bathy0016.txt") == "eight" ]] || fail "bathy0008.txt was not renamed with base-10 arithmetic"
 [[ $(cat "$CASE/bathy0018.txt") == "nine" ]] || fail "bathy0009.txt was not renamed with base-10 arithmetic"
