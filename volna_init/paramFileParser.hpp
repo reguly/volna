@@ -247,8 +247,11 @@ public:
 
     simulation.events.push_back( ptr );
   
-    // reset the timer
+    // reset the timer and the init source so a later formula event does not
+    // inherit the previous event's filename or expression
     simulation.EventTimer = Timer();
+    simulation.InitFilename.clear();
+    simulation.InitFormula.clear();
   }
 private:
   Simulation &simulation;
@@ -346,9 +349,10 @@ struct volna_grammar : public spirit::grammar<volna_grammar>
                >> uint_p[assign_a(self.sim.mesh.nx)]
                >> uint_p[assign_a(self.sim.mesh.ny)] ));
 
-      meshfilename = lexeme_d[*(alnum_p|ch_p('/')|ch_p('_')|ch_p('-'))
-           >> str_p(".msh") ] || lexeme_d[*(alnum_p|ch_p('/')|ch_p('_')|ch_p('-'))
-            >> str_p(".txt") ];
+      meshfilename = lexeme_d[
+        *((alnum_p|ch_p('/')|ch_p('_')|ch_p('-')|ch_p('.'))
+          - ((str_p(".msh")|str_p(".txt")) >> ch_p('"')))
+        >> (str_p(".msh") | str_p(".txt")) ];
 
       coordinate
          = str_p("Coordinate") >> ch_p('{')
@@ -477,7 +481,7 @@ struct volna_grammar : public spirit::grammar<volna_grammar>
 	  );
       
       event_filename =
-	lexeme_d[*(alnum_p|ch_p('/')|ch_p('_')|ch_p('.')|ch_p('%'))];
+	lexeme_d[*(alnum_p|ch_p('/')|ch_p('_')|ch_p('.')|ch_p('%')|ch_p('-'))];
 
       data_filename = 
 	lexeme_d[*(alnum_p|ch_p('/')|ch_p('_')|ch_p('.')|ch_p('%')|ch_p('-'))];

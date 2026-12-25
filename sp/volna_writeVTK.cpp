@@ -10,13 +10,15 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 */
 #include "volna_writeVTK.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include "volna_common.h"
 #include "op_seq.h"
+#include "op_lib_cpp.h"
 
 /*
  * Utility function for binary output: swaps byte endianneses
  */
-inline float swapEndiannesDouble(double d) {
+inline double swapEndiannesDouble(double d) {
   union {
     double d;
     char b[8];
@@ -71,7 +73,7 @@ inline int swapEndiannesInt(int d) {
 void WriteMeshToVTKBinary(const char* filename, op_dat nodeCoords, int nnode, op_map cellsToNodes, int ncell, op_dat values) {
   op_printf("Writing OutputSimulation to binary file: %s \n",filename);
   FILE* fp;
-  fp = fopen(filename, "w");
+  fp = fopen(filename, "wb");
   if(fp == NULL) {
     op_printf("can't open file for write %s\n",filename);
     exit(-1);
@@ -85,8 +87,14 @@ void WriteMeshToVTKBinary(const char* filename, op_dat nodeCoords, int nnode, op
   // write vertices
   sprintf(s,"POINTS %d float\n", nnode); fwrite(s, sizeof(char), strlen(s), fp);
 
- float* nodeCoords_data;
-  nodeCoords_data = (float*)nodeCoords->data;
+ float* nodeCoords_data = (float*)malloc((size_t)nnode * MESH_DIM * sizeof(float));
+  float* values_data = (float*)malloc((size_t)ncell * (N_STATEVAR+1) * sizeof(float));
+  if (nodeCoords_data == NULL || values_data == NULL) {
+    op_printf("can't allocate VTK output buffers\n");
+    exit(-1);
+  }
+  op_fetch_data(nodeCoords, nodeCoords_data);
+  op_fetch_data(values, values_data);
   float tmp_float;
   int i = 0;
   for (i = 0; i < nnode; ++i) {
@@ -126,8 +134,6 @@ void WriteMeshToVTKBinary(const char* filename, op_dat nodeCoords, int nnode, op
   }
 
   strcpy(s, "\n"); fwrite(s, sizeof(char), strlen(s), fp);
-  float* values_data;
-  values_data = (float*) values->data;
     sprintf(s, "CELL_DATA %d\n"
                   "SCALARS Eta float 1\n"
                   "LOOKUP_TABLE default\n",
@@ -176,6 +182,9 @@ void WriteMeshToVTKBinary(const char* filename, op_dat nodeCoords, int nnode, op
 
    strcpy(s, "\n"); fwrite(s, sizeof(char), strlen(s), fp);
 
+  free(nodeCoords_data);
+  free(values_data);
+
   if(fclose(fp) != 0) {
     op_printf("can't close file %s\n",filename);
     exit(-1);
@@ -199,8 +208,14 @@ void WriteMeshToVTKAscii(const char* filename, op_dat nodeCoords, int nnode, op_
   fprintf(fp,"ASCII \nDATASET UNSTRUCTURED_GRID\n\n");
   // write vertices
   fprintf(fp,"POINTS %d float\n", nnode);
-  float* nodeCoords_data;
-  nodeCoords_data = (float*)nodeCoords->data;
+  float* nodeCoords_data = (float*)malloc((size_t)nnode * MESH_DIM * sizeof(float));
+  float* values_data = (float*)malloc((size_t)ncell * (N_STATEVAR+1) * sizeof(float));
+  if (nodeCoords_data == NULL || values_data == NULL) {
+    op_printf("can't allocate VTK output buffers\n");
+    exit(-1);
+  }
+  op_fetch_data(nodeCoords, nodeCoords_data);
+  op_fetch_data(values, values_data);
   int i = 0;
   for (i = 0; i < nnode; ++i) {
     fprintf(fp, "%g %g %g \n",
@@ -223,8 +238,6 @@ void WriteMeshToVTKAscii(const char* filename, op_dat nodeCoords, int nnode, op_
     fprintf(fp, "5\n");
   fprintf(fp, "\n");
   float tmp;
-  float* values_data;
-  values_data = (float*) values->data;
   fprintf(fp, "CELL_DATA %d\n"
               "SCALARS Eta float 1\n"
               "LOOKUP_TABLE default\n",
@@ -256,6 +269,9 @@ void WriteMeshToVTKAscii(const char* filename, op_dat nodeCoords, int nnode, op_
   for ( i=0; i<ncell; ++i ) {
     fprintf(fp, "%10.20g\n", values_data[i*(N_STATEVAR+1)+4]);
   }
+
+  free(nodeCoords_data);
+  free(values_data);
 
   if(fclose(fp) != 0) {
     op_printf("can't close file %s\n",filename);

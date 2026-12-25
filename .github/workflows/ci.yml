@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install unit-test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ make python3 python3-h5py python3-numpy
+      - name: Build and run unit tests
+        run: |
+          make -C tests unit
+          tests/build/test_getMaxSpeed
+          tests/build/test_readOceanMesh
+          tests/build/test_gatherLocations
+          tests/test_helpers.sh
+
+  op2-seq:
+    name: Sequential OP2 build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ make libhdf5-dev zlib1g-dev python3 python3-h5py libopenmpi-dev libscotch-dev libptscotch-dev
+      - name: Locate HDF5
+        run: |
+          if [[ -f /usr/include/hdf5.h ]]; then
+            echo "HDF5_PREFIX=/usr" >> "$GITHUB_ENV"
+          elif [[ -f /usr/include/hdf5/serial/hdf5.h ]]; then
+            mkdir -p "$HOME/hdf5/include" "$HOME/hdf5/lib"
+            ln -s /usr/include/hdf5/serial/* "$HOME/hdf5/include/"
+            ln -s /usr/lib/x86_64-linux-gnu/hdf5/serial/* "$HOME/hdf5/lib/" || true
+            ln -s /usr/lib/x86_64-linux-gnu/libhdf5* "$HOME/hdf5/lib/" || true
+            echo "HDF5_PREFIX=$HOME/hdf5" >> "$GITHUB_ENV"
+          else
+            echo "Could not find hdf5.h" >&2
+            exit 1
+          fi
+      - name: Build OP2 sequential libraries
+        run: |
+          git clone --depth 1 https://github.com/OP-DSL/OP2-Common.git "$HOME/OP2-Common"
+          export OP2_COMPILER=gnu
+          export HDF5_INSTALL_PATH="$HDF5_PREFIX"
+          export HDF5_SEQ_INSTALL_PATH="$HDF5_PREFIX"
+          make -C "$HOME/OP2-Common/op2" config
+          make -C "$HOME/OP2-Common/op2" seq hdf5
+          echo "OP2_INSTALL_PATH=$HOME/OP2-Common/op2" >> "$GITHUB_ENV"
+          echo "HDF5_INSTALL_PATH=$HDF5_PREFIX" >> "$GITHUB_ENV"
+          echo "HDF5_SEQ_INSTALL_PATH=$HDF5_PREFIX" >> "$GITHUB_ENV"
+          echo "OP2_COMPILER=gnu" >> "$GITHUB_ENV"
+      - name: Build Volna sequential
+        run: |
+          export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+          make -C sp volna_seq
+      - name: Build hdf52vtk
+        run: |
+          export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+          make -C sp/hdf52vtk hdf52vtk
+      - name: Build volna2hdf5
+        run: |
+          export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+          if [[ -x /usr/bin/mpic++ ]]; then
+            export MPI_INSTALL_PATH=/usr
+          elif [[ -x /usr/lib/x86_64-linux-gnu/openmpi/bin/mpic++ ]]; then
+            export MPI_INSTALL_PATH=/usr/lib/x86_64-linux-gnu/openmpi
+          else
+            echo "mpic++ not found" >&2
+            exit 1
+          fi
+          mkdir -p "$HOME/ptscotch/include" "$HOME/ptscotch/lib"
+          if [[ -f /usr/include/scotch.h ]]; then
+            ln -s /usr/include/scotch.h /usr/include/ptscotch.h "$HOME/ptscotch/include/" 2>/dev/null || true
+          elif [[ -f /usr/include/scotch/scotch.h ]]; then
+            ln -s /usr/include/scotch/* "$HOME/ptscotch/include/"
+          else
+            echo "PT-Scotch headers not found" >&2
+            exit 1
+          fi
+          for libdir in /usr/lib/x86_64-linux-gnu /usr/lib; do
+            for lib in libptscotch.so libptscotcherr.so libscotch.so libscotcherr.so; do
+              if [[ -e "$libdir/$lib" ]]; then
+                ln -sfn "$libdir/$lib" "$HOME/ptscotch/lib/$lib"
+              fi
+            done
+          done
+          if [[ ! -e "$HOME/ptscotch/lib/libptscotch.so" || ! -e "$HOME/ptscotch/lib/libscotch.so" ]]; then
+            echo "PT-Scotch libraries not found" >&2
+            exit 1
+          fi
+          export PTSCOTCH_INSTALL_PATH="$HOME/ptscotch"
+          make -C sp/volna2hdf5 volna2hdf5
+      - name: Build and run tests
+        run: |
+          export LD_LIBRARY_PATH="$HDF5_PREFIX/lib:/usr/lib/x86_64-linux-gnu/openmpi/lib:${LD_LIBRARY_PATH:-}"
+          make -C tests check

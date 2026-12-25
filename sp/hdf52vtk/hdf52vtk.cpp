@@ -73,16 +73,20 @@ int main(int argc, char **argv) {
 	if(argc == 5) {
 	  sprintf(filename, "%s", argv[4]);
 	} else {
-	  sprintf(filename, "%s", filename_sim_h5);
-	  const char* substituteIndexPattern = ".h5";
-	  char* pos;
-	  pos = strstr(filename, substituteIndexPattern);
-	  char substituteIndex[255];
-	  sprintf(substituteIndex, ".vtk");
-	  strcpy(pos, substituteIndex);
+	  std::string out_vtk(filename_sim_h5);
+	  if (out_vtk.size() >= 3 && out_vtk.compare(out_vtk.size() - 3, 3, ".h5") == 0) {
+	    out_vtk.replace(out_vtk.size() - 3, 3, ".vtk");
+	  } else {
+	    out_vtk += ".vtk";
+	  }
+	  if (out_vtk.size() >= sizeof(filename)) {
+	    printf("Output filename is too long: %s\n", out_vtk.c_str());
+	    exit(-1);
+	  }
+	  sprintf(filename, "%s", out_vtk.c_str());
 	}
 	// Choose file type
-	if(argc == 4) {
+	if(argc >= 4) {
 	  switch( atoi(argv[3]) ) {
 	  case 0:
 	    WriteMeshToVTKAscii(filename, nodeCoords, nnode, cellsToNodes, ncell, physical_vars);

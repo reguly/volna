@@ -24,3 +24,11 @@
 *.vtk
 *.xcodeproj
 sp/generated/
+tests/build/
+sp/hdf52vtk/hdf52vtk
+sp/volna2hdf5/volna2hdf5
+initBathymetry_formula.h
+initBathyRelative_formula.h
+initU_formula.h
+initV_formula.h
+initEta_formula.h

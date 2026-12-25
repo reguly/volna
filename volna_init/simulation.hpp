@@ -76,7 +76,7 @@ private:
 };
 
 Simulation::Simulation():
-  FinalTime(INFTY), Dtmax(INFTY), CellValues(10000), Spherical(0),
+  FinalTime(INFTY), Dtmax(INFTY), CFL(0.5), Mn(0), CellValues(10000), Spherical(0),
   InitFilename(""), InitFormula("") {};
 
 void Simulation::init() {
@@ -84,11 +84,26 @@ void Simulation::init() {
   std::ifstream ifs( MeshFileName.c_str() );
   // std::string mesh_str MeshFileName;
 
-  if (MeshFileName.find(".msh") != string::npos) {
+  // Match the filename suffix only. A parent directory such as "case.msh"
+  // must not make an OceanMesh2D .txt file look like a Gmsh mesh.
+  const bool gmshMesh = MeshFileName.size() >= 4 &&
+      MeshFileName.compare(MeshFileName.size() - 4, 4, ".msh") == 0;
+  const bool oceanMesh = MeshFileName.size() >= 4 &&
+      MeshFileName.compare(MeshFileName.size() - 4, 4, ".txt") == 0;
+
+  if (gmshMesh) {
+    if (!ifs) {
+      std::cerr << "Unable to open mesh file '" << MeshFileName << "'.\n";
+      exit(1);
+    }
     mesh.readGmsh(ifs);
     std::cerr << "GMSH file \'" << MeshFileName << "\'" << std::endl;
 
-  } else if (MeshFileName.find(".txt") != string::npos) {
+  } else if (oceanMesh) {
+    if (!ifs) {
+      std::cerr << "Unable to open mesh file '" << MeshFileName << "'.\n";
+      exit(1);
+    }
     mesh.readOceanMesh( ifs );
     std::cerr << "OceanMesh2D file \'" << MeshFileName << "\'" << std::endl;
 
@@ -97,8 +112,13 @@ void Simulation::init() {
 
   } else {
         std::cerr << "Could not initialize the mesh, aborting\n";
-        std::abort();
+        exit(1);
       }
+
+  if (mesh.NPoints <= 0 || mesh.NVolumes <= 0) {
+    std::cerr << "Mesh contains no nodes or cells.\n";
+    exit(1);
+  }
 
   // mesh.RCMRenumbering();
   mesh.ComputeConnectivity();
@@ -143,7 +163,7 @@ void Simulation::init() {
       InitFormulas.bathyrelative.begin() != InitFormulas.bathyrelative.end() ||
 			InitFormulas.bathymetry.begin() != InitFormulas.bathymetry.end()) {
 		printf("Unsupported method of specifiying initial values: please use Init events\n");
-		exit(-1);
+		exit(1);
 	}
 }
 

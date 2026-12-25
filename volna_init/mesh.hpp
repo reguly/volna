@@ -132,7 +132,7 @@ int Mesh::readGmsh( std::istream &is ) {
 
   if (!is) {
     std::cerr << "Error while reading mesh from stream. Aborting.\n";
-    std::abort();
+    exit(1);
   }
 
   std::string line = "";                // string holding the current line
@@ -262,7 +262,7 @@ int Mesh::readOceanMesh( std::istream &is ) {
 
   if (!is) {
     std::cerr << "Error while reading mesh from stream. Aborting.\n";
-    std::abort();
+    exit(1);
   }
 
   std::string line = "";                // string holding the current line
@@ -352,11 +352,12 @@ int Mesh::readOceanMesh( std::istream &is ) {
     } else   {                     // ignore other lines
     }
 
+  }
+
   NPoints = Nodes.size();
   NVolumes = Cells.size();
 
   return 0;
-}
 }
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
@@ -390,7 +391,7 @@ void Mesh::RCMRenumbering() {
 
     std::queue<int> next;
     next.push( startCell );
-    parent[ startCell ] = startCell;
+    parent[ startCell ] = counter;
     counter += 1;
 
     while ( !next.empty() ) {
@@ -401,16 +402,6 @@ void Mesh::RCMRenumbering() {
 
       // loop through neighbours
       boost::array<int,3> neighbors = Cells.at(u).neighbors();
-
-      std::vector< Cell<3,2> > trueNeighbors;
-
-      for (  int j = 0; j < 3; ++j ) {
-
-	if ( neighbors.at(j) != -1 )
-	  trueNeighbors.push_back( Cells.at(j) );
-	
-      }
-   
 
       for ( int j = 0; j < 3; ++j ) {
 
