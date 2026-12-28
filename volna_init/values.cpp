@@ -24,6 +24,11 @@ void Values::ReadFromFile( std::ifstream &ifs, int n ) {
 	
 	if ( !parse<RealType>(value, token) )
 	  std::cerr << "Bad input: " << token << "\n";
+
+	if ( cnt < 0 || cnt >= (*this).H.size() ) {
+	  std::cerr << "Too many values in input file\n";
+	  break;
+	}
 	
 	switch (n) {
 	
@@ -48,10 +53,9 @@ void Values::ReadFromFile( std::ifstream &ifs, int n ) {
 		    << n << "\n";
 	  break;
 	}
-	
-      }
 
-      ++cnt;
+	++cnt;
+      }
 
     }
     

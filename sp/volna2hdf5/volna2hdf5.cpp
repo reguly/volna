@@ -590,6 +590,11 @@ int main(int argc, char **argv) {
             if (file_exists(filename)) {sublen=5; strcpy(substituteIndexPattern, "%05d.txt");}
           }
 
+          if (pos != NULL && timer_istep[i] <= 0) {
+            printf("Error: InitBathymetry filename with %%i requires istep > 0\n");
+            exit(1);
+          }
+
           if (new_format == false) {
             if(pos == NULL) {
               n_initBathymetry = 1;
@@ -1053,26 +1058,22 @@ int main(int argc, char **argv) {
       H5LTmake_dataset(h5file, "event_post_update", 1, &num_events_hsize, H5T_NATIVE_INT, &event_post_update[0]));
 
   // Store event names and their value sources (formula or filename)
-  char buffer[22];
+  char buffer[64];
   int length = 0;
   for (unsigned int i = 0; i < event_className.size(); i++) {
-    memset(buffer, 0, 22);
-    sprintf(buffer, "event_className%d", i);
+    snprintf(buffer, sizeof(buffer), "event_className%d", i);
     check_hdf5_error(
         H5LTmake_dataset_string(h5file, buffer, event_className[i].c_str()));
     length = strlen(event_className[i].c_str())+1;
     check_hdf5_error(
         H5LTset_attribute_int(h5file, buffer, "length", &length, 1));
-    memset(buffer, 0, 22);
-    sprintf(buffer, "event_formula%d", i);
+    snprintf(buffer, sizeof(buffer), "event_formula%d", i);
     check_hdf5_error(
         H5LTmake_dataset_string(h5file, buffer, event_formula[i].c_str()));
     length = strlen(event_formula[i].c_str())+1;
     check_hdf5_error(
         H5LTset_attribute_int(h5file, buffer, "length", &length, 1));
-    memset(buffer, 0, 22);
-
-    sprintf(buffer, "event_streamName%d", i);
+    snprintf(buffer, sizeof(buffer), "event_streamName%d", i);
     check_hdf5_error(
         H5LTmake_dataset_string(h5file, buffer, event_streamName[i].c_str()));
     length = strlen(event_streamName[i].c_str())+1;

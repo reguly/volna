@@ -45,7 +45,7 @@ public:
   RealType t; // current time
   int iter; // current iteration nuber
   int LocalIter; // # of iteration since last time event happened
-  int LocalTime; // time since last time event happened
+  RealType LocalTime; // time since last time event happened
   Timer();
   Timer( int, int, int, RealType, RealType, RealType );
   void update( RealType );

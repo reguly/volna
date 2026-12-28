@@ -466,6 +466,27 @@ EOF
 printf -- '-1.0\n-1.0\n-1.0\n' > "$CASE/bathy_init.txt"
 expect_fail "$CASE" "can't open file bathy_geom.txt" missing-geom.vln no-reorder
 
+cat > "$CASE/zero-istep.vln" <<'EOF'
+Time { end = 0.1 }
+Mesh "strip.txt"
+Init { istart = 0 istep = 0 iend = 1 } Bathymetry "bathy%i.txt"
+EOF
+printf -- '-1.0\n-1.0\n-1.0\n' > "$CASE/bathy0.txt"
+printf -- '-1.1\n-1.1\n-1.1\n' > "$CASE/bathy1.txt"
+expect_fail "$CASE" "requires istep > 0" zero-istep.vln old-format no-reorder
+
+CASE="$WORKDIR/zero-istep-single"
+write_strip "$CASE"
+printf -- '-1.0\n-1.1\n-1.2\n' > "$CASE/bathy.txt"
+cat > "$CASE/single.vln" <<'EOF'
+Time { end = 0.1 }
+Mesh "strip.txt"
+Init { istart = 0 istep = 0 } Bathymetry "bathy.txt"
+EOF
+run_convert "$CASE" single.vln old-format no-reorder > "$CASE/single.log" 2>&1 \
+  || fail "single-file InitBathymetry with istep = 0 failed"
+python3 "$CHECK" "$CASE/single.h5" ncell=3 bathy=initBathymetry
+
 cat > "$CASE/missing-eta.vln" <<'EOF'
 Time { end = 0.1 }
 Mesh "strip.txt"

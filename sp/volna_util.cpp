@@ -69,6 +69,10 @@ void printBandwidth(op_map map) {
 void printAdjListToFile(const char* filename, op_map map) {
   FILE *fid;
   fid = fopen(filename,"w");
+  if (fid == NULL) {
+    op_printf("can't open file for write %s\n", filename);
+    exit(-1);
+  }
   for(int i=0; i < map->from->size; i++) {
     fprintf(fid,"%d %d %d\n", map->map[i*3],map->map[i*3+1],map->map[i*3+2]);
   }
@@ -212,6 +216,7 @@ void op_remove_nonref(int *cnode, int ncell, int *isRefNode, int *nnode, float *
     newx[2*nRef+1] = (*x)[2*n+1];
   }
   free(newNum);
+  free(*x);
   *x = newx;
   *nnode = newnnode;
   op_printf("  done.\n");
@@ -788,6 +793,11 @@ void op_get_permutation(int **perm, int **iperm, op_map map, op_set set) {
       (*iperm)[i] = peritab[i];
       (*perm)[peritab[i]] = i;
     }
+    free(xadj);
+    free(adjncy);
+    free(permtab);
+    free(peritab);
+    free(cblkptr);
     //    op_printf("iperm: ");
     //    for(int i=0; i<set_size; i++) {
     //      op_printf(" %d ", (*iperm)[i]);
@@ -810,10 +820,10 @@ void op_get_permutation(int **perm, int **iperm, op_map map, op_set set) {
     for(int i=0; i<map->from->size; i++) {
       for(int j=0; j<map->dim; j++) {
         // If node didn't get a new numbering so far
-        if(nodes_perm[map->map[i*3+j]] == 0) {
+        if(nodes_perm[map->map[i*map->dim+j]] == 0) {
           // label it with a the next unique number that is larger than 0
           counter++;
-          nodes_perm[map->map[i*3+j]] = counter;
+          nodes_perm[map->map[i*map->dim+j]] = counter;
         }
       }
     }
@@ -839,6 +849,8 @@ void op_get_permutation(int **perm, int **iperm, op_map map, op_set set) {
       (*iperm)[i] = nodes_iperm[i];
       (*perm)[i] = nodes_perm[i];
     }
+    free(nodes_perm);
+    free(nodes_iperm);
   }
 
   // Check if every set element is referenced exactly once
@@ -917,7 +929,7 @@ void op_reorder_dat(op_dat dat, int *iperm, op_set set) {
       data_ptr[dat_dim*i+j] = tmp_dat[dat_dim*i+j];
     }
   }
-//  free(tmp_dat);
+  free(tmp_dat);
 //  op_printf("done.\n");
 }
 

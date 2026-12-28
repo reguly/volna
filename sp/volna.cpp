@@ -274,6 +274,10 @@ int main(int argc, char **argv) {
                           "initBathymetry");
           // If more initBathymetry files are used
           } else{
+            if (timers[i].istep == 0) {
+              printf("Error: InitBathymetry with a %%i filename requires istep > 0\n");
+              exit(1);
+            }
             if(timers[i].iend != INT_MAX) {
               n_initBathymetry = (timers[i].iend - timers[i].istart) / timers[i].istep + 1;
             } else {
@@ -298,7 +302,7 @@ int main(int argc, char **argv) {
 
   for (unsigned int i = 0; i < events.size(); i++) {
     if (!strcmp(events[i].className.c_str(), "InitBathyRelative")) {
-      if (!new_format || n_initBathymetry < 1) {
+      if (new_format || n_initBathymetry < 1) {
         printf("Error, trying to use InitBathyRelative with new-format or without an initial InitBathymetry event\n");
         exit(-1);
       }
@@ -497,14 +501,14 @@ int main(int argc, char **argv) {
   }
 
   for (int i = 0; i < timers.size(); i++) {
-    if (timers[i].step == -1 && strcmp(events[i].className.c_str(), "OutputMaxElevation") == 0) {
+    if (timers[i].step == -1 && strcmp(events[i].className.c_str(), "OutputMaxElevation") == 0 && currentMaxElevation != NULL) {
       strcpy((char*)currentMaxElevation->name, "values");
       OutputSimulation(writeOption, &events[i], &timers[i], nodeCoords, cellsToNodes, currentMaxElevation, cells, &zmin);
       strcpy((char*)currentMaxElevation->name, "maxElevation");
     }
   }
   for (int i = 0; i < timers.size(); i++) {
-    if (timers[i].step == -1 && strcmp(events[i].className.c_str(), "OutputMaxSpeed") == 0) {
+    if (timers[i].step == -1 && strcmp(events[i].className.c_str(), "OutputMaxSpeed") == 0 && currentMaxSpeed != NULL) {
       strcpy((char*)currentMaxSpeed->name, "values");
       OutputSimulation(writeOption, &events[i], &timers[i], nodeCoords, cellsToNodes, currentMaxSpeed, cells, &zmin);
       strcpy((char*)currentMaxSpeed->name, "maxSpeed");
