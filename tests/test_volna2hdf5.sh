@@ -110,6 +110,11 @@ run_convert "$CASE" sphere.vln no-reorder old-format > "$CASE/sphere.log" 2>&1 \
   || fail "spherical conversion with both CLI flags failed"
 python3 "$CHECK" "$CASE/sphere.h5" ncell=3 spherical=1 \
   events=InitBathymetry,InitBathyRelative
+grep -q '\*values = \*bathy0 + val' "$WORKDIR/initBathyRelative_formula.h" \
+  || fail "BathyRelative formula header does not store the relative bathymetry"
+if grep -q "values\[3\]" "$WORKDIR/initBathyRelative_formula.h"; then
+  fail "BathyRelative formula header writes past the 1-component bathymetry value"
+fi
 
 CASE="$WORKDIR/file-init"
 write_strip "$CASE"
@@ -170,8 +175,11 @@ grep -Fq "$GAUSS_FORMULA" "$WORKDIR/initBathymetry_formula.h" \
   || fail "Gaussian formula header does not contain the rewritten expression"
 grep -q "float t = \*time" "$WORKDIR/initBathymetry_formula.h" \
   || fail "Gaussian formula header does not bind the simulation time"
-grep -q "values\[3\] = val" "$WORKDIR/initBathymetry_formula.h" \
+grep -q "\*values = val" "$WORKDIR/initBathymetry_formula.h" \
   || fail "Gaussian formula header does not store the bathymetry value"
+if grep -q "values\[3\]" "$WORKDIR/initBathymetry_formula.h"; then
+  fail "Gaussian formula header writes past the 1-component bathymetry value"
+fi
 
 CASE="$WORKDIR/paraboloid"
 mkdir -p "$CASE"

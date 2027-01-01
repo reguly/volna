@@ -729,6 +729,8 @@ void op_get_permutation(int **perm, int **iperm, op_map map, op_set set) {
 
     SCOTCH_graphExit(graphptr);
     SCOTCH_stratExit(straptr);
+    SCOTCH_memFree(graphptr);
+    SCOTCH_memFree(straptr);
 
 
     //    printAdjList("orig_mat.txt",map);

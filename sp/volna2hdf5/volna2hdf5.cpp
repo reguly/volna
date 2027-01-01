@@ -363,9 +363,9 @@ int main(int argc, char **argv) {
         fprintf(fp, "_formula(const float *coords, float *values, const double *time) {\n  float x = coords[0];\n  float y = coords[1];\n  float t = *time;\n  float val =");
       fprintf(fp,"%s;\n", event_formula[i].c_str());
       if (strcmp(e_p.className.c_str(), "InitBathymetry") == 0) {
-        fprintf(fp, "  values[3] = val;\n}");
+        fprintf(fp, "  *values = val;\n}");
       } else if (strcmp(e_p.className.c_str(), "InitBathyRelative") == 0) {
-        fprintf(fp, "  values[3] = *bathy0 + val;\n}");
+        fprintf(fp, "  *values = *bathy0 + val;\n}");
       } else if (strcmp(e_p.className.c_str(), "InitU") == 0) {
         fprintf(fp, "  values[1] += val;\n}");
       } else if (strcmp(e_p.className.c_str(), "InitV") == 0) {
