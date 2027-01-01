@@ -1,5 +1,5 @@
-#ifndef __VOLNA_COMMON_H
-#define __VOLNA_COMMON_H
+#ifndef VOLNA_WRITEVTK_H
+#define VOLNA_WRITEVTK_H
 
 #include "op_seq.h"
 

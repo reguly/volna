@@ -134,6 +134,85 @@ for path in snapshots:
         raise SystemExit("%s dry cell is inundated: %s" % (path.name, inundated[2]))
 print("delayed outputs and dry gauge values are finite")
 PY
+
+  # Formula bathymetry used to pass a NULL z_zero and crash on the first loop.
+  CASE="$WORKDIR/formula-bathy"
+  mkdir -p "$CASE"
+  cp "$WORKDIR/delayed/strip.txt" "$CASE/strip.txt"
+  cat > "$CASE/formula.vln" <<'EOF'
+Time { end = 0.05 dtmax = 0.05 }
+Mesh "strip.txt"
+Init { } Bathymetry { return -1.0; }
+OutputSimulation { istep = 1 } "formula.vtk"
+EOF
+  (
+    cd "$CASE"
+    "$ROOT_CONV" formula.vln no-reorder > convert.log 2>&1
+    "$VOLNA" formula.h5 1 > run.log 2>&1
+  ) || {
+    echo "FAIL formula bathymetry solver run failed" >&2
+    cat "$CASE/convert.log" "$CASE/run.log" >&2
+    exit 1
+  }
+  if [[ ! -f "$CASE/formula.vtk" ]]; then
+    echo "FAIL formula bathymetry solver wrote no VTK file" >&2
+    cat "$CASE/run.log" >&2
+    exit 1
+  fi
+
+  # A delayed maximum that never fires must not dereference a NULL buffer.
+  CASE="$WORKDIR/never-max"
+  mkdir -p "$CASE"
+  cp "$WORKDIR/delayed/strip.txt" "$CASE/strip.txt"
+  printf -- '-1.0\n-1.0\n0.5\n' > "$CASE/bathy.txt"
+  cat > "$CASE/never.vln" <<'EOF'
+Time { end = 0.02 dtmax = 0.05 }
+Mesh "strip.txt"
+Init { istart = 0 } Bathymetry "bathy.txt"
+OutputMaxSpeed { start = 10.0 step = -1 } "maxspeed.vtk"
+OutputMaxElevation { start = 10.0 step = -1 } "maxelev.vtk"
+EOF
+  (
+    cd "$CASE"
+    "$ROOT_CONV" never.vln old-format no-reorder > convert.log 2>&1
+    "$VOLNA" never.h5 1 old-format > run.log 2>&1
+  ) || {
+    echo "FAIL solver crashed when delayed maximum output never fired" >&2
+    cat "$CASE/convert.log" "$CASE/run.log" >&2
+    exit 1
+  }
+
+  # Old-format InitBathyRelative used to abort because the format check was inverted.
+  CASE="$WORKDIR/old-relative"
+  mkdir -p "$CASE"
+  cp "$WORKDIR/delayed/strip.txt" "$CASE/strip.txt"
+  printf -- '-1.0\n-1.1\n-1.2\n' > "$CASE/bathy.txt"
+  cat > "$CASE/relative.vln" <<'EOF'
+Time { end = 0.05 dtmax = 0.05 }
+Mesh "strip.txt"
+Init { istart = 0 } Bathymetry "bathy.txt"
+Init { } BathyRelative { return 0.1; }
+OutputSimulation { istep = 1 } "relative.vtk"
+EOF
+  (
+    cd "$CASE"
+    "$ROOT_CONV" relative.vln old-format no-reorder > convert.log 2>&1
+    "$VOLNA" relative.h5 1 old-format > run.log 2>&1
+  ) || {
+    echo "FAIL old-format InitBathyRelative solver run failed" >&2
+    cat "$CASE/convert.log" "$CASE/run.log" >&2
+    exit 1
+  }
+  if grep -q "InitBathyRelative with new-format" "$CASE/run.log"; then
+    echo "FAIL old-format InitBathyRelative was rejected" >&2
+    cat "$CASE/run.log" >&2
+    exit 1
+  fi
+  if [[ ! -f "$CASE/relative.vtk" ]]; then
+    echo "FAIL old-format InitBathyRelative wrote no VTK file" >&2
+    cat "$CASE/run.log" >&2
+    exit 1
+  fi
 fi
 
 echo "test_solver_output: ok"

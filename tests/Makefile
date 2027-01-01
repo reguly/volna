@@ -29,9 +29,9 @@ ifneq ($(OP2_INSTALL_PATH),)
 all: op2
 endif
 
-unit: $(BUILD)/test_getMaxSpeed $(BUILD)/test_readOceanMesh $(BUILD)/test_gatherLocations
+unit: $(BUILD)/test_getMaxSpeed $(BUILD)/test_readOceanMesh $(BUILD)/test_gatherLocations $(BUILD)/test_init_helpers
 
-op2: $(BUILD)/test_map_checks $(BUILD)/write_vtk_fixture $(BUILD)/write_solver_fixture
+op2: $(BUILD)/test_map_checks $(BUILD)/test_headers $(BUILD)/write_vtk_fixture $(BUILD)/write_solver_fixture
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -44,6 +44,12 @@ $(BUILD)/test_gatherLocations: test_gatherLocations.cpp $(ROOT)/sp/gatherLocatio
 
 $(BUILD)/test_readOceanMesh: test_readOceanMesh.cpp $(ROOT)/volna_init/mesh.hpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(YAC_FLAGS) $(VOLNA_INC) $< -o $@
+
+$(BUILD)/test_init_helpers: test_init_helpers.cpp $(ROOT)/volna_init/event.cpp $(ROOT)/volna_init/values.cpp $(ROOT)/volna_init/event.hpp $(ROOT)/volna_init/meshIo.hpp $(ROOT)/volna_init/values.hpp $(ROOT)/volna_init/config.hpp | $(BUILD)
+	$(CXX) $(CXXFLAGS) $(YAC_FLAGS) $(VOLNA_INC) $< $(ROOT)/volna_init/event.cpp $(ROOT)/volna_init/values.cpp -o $@
+
+$(BUILD)/test_headers: test_headers.cpp $(ROOT)/sp/volna_common.h $(ROOT)/sp/volna_util.h $(ROOT)/sp/volna_writeVTK.h | $(BUILD)
+	$(CXX) $(CXXFLAGS) $(VOLNA_INC) $(OP2_INC) $(HDF5_INC) $< $(OP2_LIB) -lop2_seq -o $@
 
 $(BUILD)/test_map_checks: test_map_checks.cpp $(ROOT)/sp/volna_util.cpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(VOLNA_INC) $(OP2_INC) $(HDF5_INC) \

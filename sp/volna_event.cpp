@@ -118,7 +118,7 @@ void read_events_hdf5(hid_t h5file, int num_events, std::vector<TimerParams> *ti
   /*
    * Convert Arrays to AoS
    */
-  char buffer[22];
+  char buffer[64];
   std::vector<char> eventBuffer;
   int length = 0;
   for (int i = 0; i < num_events; i++) {
@@ -136,8 +136,7 @@ void read_events_hdf5(hid_t h5file, int num_events, std::vector<TimerParams> *ti
     /*
      * If string can not handle a variable size char*, then use the commented lines
      */
-    memset(buffer,0,22);
-    sprintf(buffer, "event_className%d",i);
+    snprintf(buffer, sizeof(buffer), "event_className%d", i);
     check_hdf5_error(H5LTget_attribute_int(h5file, buffer, "length", &length));
     eventBuffer.resize(length);
     check_hdf5_error(H5LTread_dataset_string(h5file, buffer, &eventBuffer[0]));
@@ -146,15 +145,13 @@ void read_events_hdf5(hid_t h5file, int num_events, std::vector<TimerParams> *ti
     if (strcmp((*events)[i].className.c_str(), "OutputLocation") == 0)
       (*num_outputLocation)++;
 
-    memset(buffer,0,22);
-    sprintf(buffer, "event_formula%d",i);
+    snprintf(buffer, sizeof(buffer), "event_formula%d", i);
     check_hdf5_error(H5LTget_attribute_int(h5file, buffer, "length", &length));
     eventBuffer.resize(length);
     check_hdf5_error(H5LTread_dataset_string(h5file, buffer, &eventBuffer[0]));
     (*events)[i].formula.assign(&eventBuffer[0], length);
 
-    memset(buffer,0,22);
-    sprintf(buffer, "event_streamName%d",i);
+    snprintf(buffer, sizeof(buffer), "event_streamName%d", i);
     check_hdf5_error(H5LTget_attribute_int(h5file, buffer, "length", &length));
     eventBuffer.resize(length);
     check_hdf5_error(H5LTread_dataset_string(h5file, buffer, &eventBuffer[0]));
@@ -199,13 +196,17 @@ void processEvents(std::vector<TimerParams> *timers, std::vector<EventParams> *e
                  strcmp((*events)[i].className.c_str(), "InitBathyRelative") == 0*/) {
         // If initBathymetry is given by a formula (n_initBathymetry is 0), run InitBathymetry for formula
         if(n_initBathymetry == 0) {
-          InitBathymetry(cells, cellCenters, values, NULL, NULL, 0, firstTime, bathy_nodes,  lifted_cells, liftedcellsToBathyNodes, liftedCellsToCells, bathy_xy, initial_zb,zmin);
+          InitBathymetry(cells, cellCenters, values, NULL, z_zero, 0, firstTime, bathy_nodes,  lifted_cells, liftedcellsToBathyNodes, liftedCellsToCells, bathy_xy, initial_zb, zmin);
         }
         // If initBathymetry is given by 1 file, run InitBathymetry for that particular file
         if(n_initBathymetry == 1 ) {
           InitBathymetry(cells, cellCenters, values, *temp_initBathymetry, z_zero, 1, firstTime, bathy_nodes,  lifted_cells, liftedcellsToBathyNodes, liftedCellsToCells, bathy_xy, initial_zb, zmin);
         // Else if initBathymetry is given by multiple files, run InitBathymetry for those files
         } else if (n_initBathymetry > 1) {
+          if ((*timers)[i].istep == 0) {
+            op_printf("Error: InitBathymetry with a %%i filename requires istep > 0\n");
+            exit(1);
+          }
           int k = ((*timers)[i].iter - (*timers)[i].istart) / (*timers)[i].istep;
           // Handle the case when InitBathymetry files are out for further bathymetry initalization: remove the event
           if(strcmp((*events)[i].className.c_str(), "InitBathymetry") == 0 && k<n_initBathymetry) {

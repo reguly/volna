@@ -1,5 +1,5 @@
-//#ifndef __VOLNA_COMMON_H
-//#define __VOLNA_COMMON_H
+#ifndef VOLNA_COMMON_H
+#define VOLNA_COMMON_H
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -108,4 +108,4 @@ void spaceDiscretization_sph(op_dat data_in, op_dat data_out, float *minTimestep
 #define check_hdf5_error(err) __check_hdf5_error(err, __FILE__, __LINE__)
 void __check_hdf5_error(herr_t err, const char *file, const int line);
 
-//#endif
+#endif

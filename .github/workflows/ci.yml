@@ -20,6 +20,7 @@ jobs:
           tests/build/test_getMaxSpeed
           tests/build/test_readOceanMesh
           tests/build/test_gatherLocations
+          tests/build/test_init_helpers
           tests/test_helpers.sh
 
   op2-seq:

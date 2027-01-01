@@ -163,7 +163,6 @@ void InitBore(op_set cells, op_dat cellCenters, op_dat values, BoreParams params
 #ifdef DEBUG
   op_printf("InitBore...");
 #endif
-  float g = 9.81;
   float Fl = params.ul / sqrt( g * params.Hl );
   float Fs = params.S / sqrt( g * params.Hl );
 

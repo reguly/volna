@@ -43,7 +43,7 @@ struct EPSILON<double> {
 RealType const EPS = EPSILON<RealType>::value();
 
 RealType const INFTY = std::numeric_limits<RealType>::max();
-RealType const MINUS_INFTY = std::numeric_limits<RealType>::min();
+RealType const MINUS_INFTY = -INFTY;
 
 int const MAXINT = std::numeric_limits<int>::max();
 

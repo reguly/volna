@@ -119,10 +119,10 @@ void vtk_parse_elements_ascii( std::istream &is, unsigned int &nb_cells,
 
       // FIXME -- problem with VTK pixel class node ordering (which is
       // not the same as quadrangle class...)
-      if ( j == 2 )
-        vertices[j+1] = vertice_id;
-      else if (j == 3 )
-        vertices[j-1] = vertice_id;
+      if ( N == 4 && j == 2 )
+        vertices[3] = vertice_id;
+      else if ( N == 4 && j == 3 )
+        vertices[2] = vertice_id;
       else
         vertices[j] = vertice_id;
     }

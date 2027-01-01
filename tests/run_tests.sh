@@ -14,8 +14,17 @@ echo "== unit: readOceanMesh =="
 echo "== unit: gatherLocations =="
 "$BUILD/test_gatherLocations"
 
+echo "== unit: init helpers =="
+"$BUILD/test_init_helpers"
+
 echo "== helper scripts =="
 ./test_helpers.sh
+
+if [[ -x "$BUILD/test_headers" ]]; then
+  echo "== op2: header guards =="
+  "$BUILD/test_headers"
+  echo "test_headers: ok"
+fi
 
 if [[ -x "$BUILD/test_map_checks" ]]; then
   echo "== op2: map checks =="

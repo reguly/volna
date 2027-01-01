@@ -9,7 +9,8 @@ Timer::Timer( int istart_, int istep_ ,
        int iend_ , RealType start_,
        RealType step_, RealType end_ ):
   istart(istart_), istep(istep_), iend(iend_),
-  start(start_), step(step_), end(end_) {};
+  start(start_), step(step_), end(end_),
+  t(0.), iter(0), LocalIter(0), LocalTime(0.) {};
 
 void Timer::update( RealType dt ) {
   t+= dt;
